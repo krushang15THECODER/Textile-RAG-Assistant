@@ -5,6 +5,7 @@ import streamlit as st
 
 from backend.config import BACKEND_URL
 from src.api_client import APIClient
+from src.ui_theme import APP_CSS
 
 load_dotenv(override=True)
 
@@ -15,962 +16,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-st.markdown("""
-<style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap');
-
-:root {
-    --paper: #f7f5ef;
-    --card: #ffffff;
-    --card-subtle: #fbfaf6;
-    --ink: #1a221c;
-    --ink-light: #445046;
-    --muted: #6e7970;
-    --line: #dedad0;
-    --line-subtle: #eae7de;
-    --forest-dark: #1b3527;
-    --forest: #2a4c3a;
-    --forest-soft: #385f4b;
-    --sage-bg: #edf3ec;
-    --sage-border: #b8ccb6;
-    --rust: #b3593b;
-    --accent: #d4e2d2;
-}
-
-header[data-testid="stHeader"] {
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    pointer-events: none !important;
-    z-index: 999990 !important;
-}
-
-[data-testid="stToolbar"] {
-    background: transparent !important;
-    pointer-events: none !important;
-}
-
-/* Hide only the clutter: Cloud share/star/edit/menu toolbar actions and decoration */
-[data-testid="stToolbarActions"],
-#MainMenu,
-.stAppDeployButton,
-[data-testid="stDecoration"] {
-    display: none !important;
-    visibility: hidden !important;
-}
-
-/* Polished native Streamlit status spinner widget */
-[data-testid="stStatusWidget"] {
-    display: inline-flex !important;
-    visibility: visible !important;
-    opacity: 0.95 !important;
-    background: #ffffff !important;
-    border: 1px solid #b8ccb6 !important;
-    border-radius: 20px !important;
-    padding: 3px 12px !important;
-    box-shadow: 0 2px 8px rgba(27, 53, 39, 0.08) !important;
-    font-size: 0.8rem !important;
-    color: #1b3527 !important;
-}
-
-/* Force expand sidebar arrow button to be visible, styled, and clickable in all Streamlit versions */
-button[data-testid="stExpandSidebarButton"],
-[data-testid="stExpandSidebarButton"],
-[data-testid="stSidebarCollapsedControl"],
-button[data-testid="stSidebarCollapseButton"] {
-    display: inline-flex !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    pointer-events: auto !important;
-    background: #ffffff !important;
-    border: 1.5px solid #dedad0 !important;
-    border-radius: 9px !important;
-    padding: 4px 8px !important;
-    margin: 8px 0 0 8px !important;
-    box-shadow: 0 2px 8px rgba(27, 53, 39, 0.08) !important;
-    cursor: pointer !important;
-    z-index: 999999 !important;
-    transition: all 0.2s ease !important;
-}
-
-button[data-testid="stExpandSidebarButton"]:hover,
-[data-testid="stSidebarCollapsedControl"]:hover {
-    background: #edf3ec !important;
-    border-color: #b8ccb6 !important;
-    transform: scale(1.05) !important;
-}
-
-button[data-testid="stExpandSidebarButton"] svg,
-button[data-testid="stExpandSidebarButton"] span,
-[data-testid="stSidebarCollapsedControl"] svg,
-button[data-testid="stSidebarCollapseButton"] svg {
-    color: #1b3527 !important;
-    fill: #1b3527 !important;
-    stroke: #1b3527 !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-}
-
-.stApp {
-    background: var(--paper);
-    color: var(--ink);
-    font-family: 'DM Sans', -apple-system, sans-serif;
-}
-
-.block-container {
-    max-width: 1440px;
-    padding-top: 2.2rem !important;
-    padding-bottom: 3.5rem !important;
-}
-
-@media (max-width: 768px) {
-    .block-container {
-        padding-top: 1.2rem !important;
-        padding-left: 0.85rem !important;
-        padding-right: 0.85rem !important;
-        padding-bottom: 2rem !important;
-    }
-    .hero-box {
-        padding: 1.4rem 1.25rem !important;
-        border-radius: 14px !important;
-    }
-    .arch-card {
-        padding: 1.15rem 1.15rem !important;
-    }
-    .callout-banner {
-        padding: 16px 18px !important;
-        border-radius: 12px !important;
-    }
-}
-
-.stApp h1, .stApp h2, .stApp h3 {
-    font-family: 'Playfair Display', Georgia, serif;
-    color: var(--forest-dark);
-    letter-spacing: -0.02em;
-}
-.stApp h1 { font-size: clamp(2.2rem, 3.8vw, 3.4rem); font-weight: 600; line-height: 1.1; }
-.stApp h2 { font-size: 1.8rem; font-weight: 500; }
-.stApp h3 { font-size: 1.35rem; font-weight: 500; }
-.stApp p, .stApp label, .stApp span { color: var(--ink); }
-
-[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #2e4d3c 0%, #243f31 100%) !important;
-    border-right: 1px solid #3d634f !important;
-}
-[data-testid="stSidebar"] > div:first-child { background: transparent !important; }
-
-.brand-card {
-    padding: 0.6rem 0.2rem 1.2rem;
-    border-bottom: 1px solid #3d634f;
-    margin-bottom: 1rem;
-}
-.brand-tag {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.65rem;
-    letter-spacing: 0.18em;
-    color: #e5a788;
-    text-transform: uppercase;
-    font-weight: 600;
-}
-.brand-title {
-    font-family: 'Playfair Display', Georgia, serif;
-    font-size: 1.7rem;
-    line-height: 1.05;
-    color: #f7f6f0 !important;
-    margin: 0.35rem 0 0.2rem;
-}
-.brand-title span { color: #e5a788; }
-.brand-sub {
-    font-size: 0.8rem;
-    color: #c4d7c9 !important;
-    margin: 0;
-    line-height: 1.4;
-}
-
-/* Partitioned Box for Module Navigation Buttons */
-[data-testid="stSidebar"] div[data-testid="stVerticalBlockBorderWrapper"] {
-    background: rgba(0, 0, 0, 0.22) !important;
-    border: 1.5px solid rgba(255, 255, 255, 0.14) !important;
-    border-radius: 12px !important;
-    padding: 10px 10px 8px !important;
-    margin-top: 0.8rem !important;
-    margin-bottom: 0.8rem !important;
-    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25) !important;
-}
-
-/* ACTIVE Navigation Button (Highlighted with emerald gradient & glow) */
-[data-testid="stSidebar"] button[kind="primary"] {
-    background: linear-gradient(135deg, #1f4733 0%, #132e20 100%) !important;
-    color: #ffffff !important;
-    border: 1.5px solid #66c68e !important;
-    border-left: 4px solid #66c68e !important;
-    border-radius: 9px !important;
-    font-family: 'DM Mono', monospace !important;
-    font-size: 0.82rem !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.1em !important;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
-    padding: 10px 14px !important;
-    margin: 3px 0 !important;
-}
-
-[data-testid="stSidebar"] button[kind="primary"] p,
-[data-testid="stSidebar"] button[kind="primary"] span {
-    color: #ffffff !important;
-    font-weight: 700 !important;
-}
-
-/* INACTIVE Navigation Buttons inside Partitioned Box */
-[data-testid="stSidebar"] div[data-testid="stVerticalBlockBorderWrapper"] button[kind="secondary"] {
-    background: rgba(255, 255, 255, 0.06) !important;
-    color: #c9ded0 !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    border-radius: 9px !important;
-    font-family: 'DM Mono', monospace !important;
-    font-size: 0.82rem !important;
-    font-weight: 500 !important;
-    letter-spacing: 0.1em !important;
-    transition: all 0.2s ease !important;
-    margin: 3px 0 !important;
-}
-
-[data-testid="stSidebar"] div[data-testid="stVerticalBlockBorderWrapper"] button[kind="secondary"]:hover {
-    background: rgba(255, 255, 255, 0.14) !important;
-    border-color: rgba(255, 255, 255, 0.24) !important;
-    color: #ffffff !important;
-    transform: translateY(-1px) !important;
-}
-
-[data-testid="stSidebar"] div[data-testid="stVerticalBlockBorderWrapper"] button[kind="secondary"] p,
-[data-testid="stSidebar"] div[data-testid="stVerticalBlockBorderWrapper"] button[kind="secondary"] span {
-    color: #c9ded0 !important;
-}
-
-.status-badge-container {
-    background: rgba(0, 0, 0, 0.22);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 10px;
-    padding: 12px 14px;
-    margin-top: 0.8rem;
-}
-.status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-family: 'DM Mono', monospace;
-    font-size: 0.72rem;
-    color: #5ee08b;
-    font-weight: 600;
-    margin-bottom: 5px;
-}
-.pulse-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #5ee08b;
-    box-shadow: 0 0 8px #5ee08b;
-}
-
-[data-testid="stSidebar"] [data-testid="stExpander"] {
-    background: rgba(255, 255, 255, 0.08) !important;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
-    border-radius: 10px !important;
-    margin-top: 6px !important;
-}
-[data-testid="stSidebar"] [data-testid="stExpander"] summary {
-    padding: 8px 12px !important;
-}
-[data-testid="stSidebar"] [data-testid="stExpander"] summary span,
-[data-testid="stSidebar"] [data-testid="stExpander"] summary p {
-    color: #f7f6f0 !important;
-    font-weight: 600 !important;
-    font-size: 0.85rem !important;
-}
-[data-testid="stSidebar"] [data-testid="stExpander"] summary svg {
-    fill: #f7f6f0 !important;
-    color: #f7f6f0 !important;
-}
-[data-testid="stSidebar"] [data-testid="stExpanderDetails"] {
-    padding: 10px 12px !important;
-    background: rgba(0, 0, 0, 0.15) !important;
-}
-[data-testid="stSidebar"] label,
-[data-testid="stSidebar"] label p,
-[data-testid="stSidebar"] label span {
-    color: #e5efe7 !important;
-    font-size: 0.82rem !important;
-    font-weight: 500 !important;
-}
-[data-testid="stSidebar"] input[type="password"],
-[data-testid="stSidebar"] input[type="text"],
-[data-testid="stSidebar"] [data-baseweb="input"] {
-    background-color: #ffffff !important;
-    border-radius: 8px !important;
-}
-[data-testid="stSidebar"] [data-baseweb="input"] input {
-    background-color: #ffffff !important;
-    color: #15271d !important;
-    font-weight: 500 !important;
-    font-size: 0.88rem !important;
-    padding: 8px 12px !important;
-}
-[data-testid="stSidebar"] [data-baseweb="input"] input::placeholder {
-    color: #6d7e72 !important;
-    opacity: 0.9 !important;
-}
-[data-testid="stSidebar"] .stButton button {
-    border-radius: 8px !important;
-    font-weight: 600 !important;
-}
-
-/* Hide the cluttered "Press Enter to submit form" instruction */
-[data-testid="InputInstructions"],
-div[data-testid="InputInstructions"] {
-    display: none !important;
-    visibility: hidden !important;
-}
-
-/* Global Modern Form & Text Input Styling */
-div[data-baseweb="input"] {
-    background-color: #ffffff !important;
-    border: 1.5px solid #dedad0 !important;
-    border-radius: 10px !important;
-    box-shadow: 0 1px 3px rgba(27, 53, 39, 0.03) !important;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
-    padding: 1px 2px !important;
-}
-
-div[data-baseweb="input"]:hover {
-    border-color: #b8ccb6 !important;
-    box-shadow: 0 2px 6px rgba(27, 53, 39, 0.06) !important;
-}
-
-div[data-baseweb="input"]:focus-within {
-    border-color: #2a4c3a !important;
-    background-color: #ffffff !important;
-    box-shadow: 0 0 0 3px rgba(42, 76, 58, 0.12), 0 2px 8px rgba(27, 53, 39, 0.06) !important;
-}
-
-div[data-baseweb="input"] input {
-    background-color: transparent !important;
-    color: #1a221c !important;
-    font-family: 'DM Sans', sans-serif !important;
-    font-size: 0.95rem !important;
-    font-weight: 400 !important;
-    padding: 10px 14px !important;
-}
-
-div[data-baseweb="input"] input::placeholder {
-    color: #929d95 !important;
-    font-size: 0.92rem !important;
-    font-weight: 400 !important;
-}
-
-/* Modern Input Labels */
-div[data-testid="stTextInput"] label p,
-div[data-testid="stTextInput"] label span,
-div[data-testid="stPasswordInput"] label p,
-label[data-testid="stWidgetLabel"] p {
-    font-family: 'DM Sans', sans-serif !important;
-    font-size: 0.86rem !important;
-    font-weight: 600 !important;
-    color: #2e4d3c !important;
-    letter-spacing: 0.01em !important;
-    margin-bottom: 3px !important;
-}
-
-.hero-box {
-    position: relative;
-    isolation: isolate !important;
-    overflow: hidden;
-    padding: 2.4rem 2.6rem;
-    background: #ffffff;
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    margin-bottom: 1.8rem;
-    box-shadow: 0 4px 20px rgba(27, 53, 39, 0.04);
-}
-.hero-box::after {
-    content: 'TI';
-    position: absolute;
-    right: 2.8rem;
-    top: 50%;
-    transform: translateY(-50%);
-    font-family: 'Playfair Display', Georgia, serif;
-    font-size: 11.5rem;
-    font-weight: 700;
-    letter-spacing: -0.05em;
-    line-height: 1;
-    color: #ede9de;
-    pointer-events: none;
-    user-select: none;
-    z-index: -1 !important;
-    opacity: 0.9;
-    transition: opacity 0.3s ease;
-}
-.hero-box:hover::after {
-    opacity: 1;
-}
-.hero-content, .hero-box > * { 
-    position: relative; 
-    z-index: 1; 
-}
-
-/* System status indicators for serene loading states */
-.system-status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-family: 'DM Mono', monospace;
-    font-size: 0.74rem;
-    letter-spacing: 0.04em;
-    padding: 4px 12px;
-    border-radius: 14px;
-    margin-bottom: 0.75rem;
-}
-.system-status-pill.online {
-    background: #edf4ec;
-    border: 1px solid #b8ccb6;
-    color: #234230;
-}
-.system-status-pill.ready {
-    background: #fbfaf6;
-    border: 1px solid #dedad0;
-    color: #556358;
-}
-.pulse-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #2a7e4b;
-    display: inline-block;
-}
-.pulse-dot.pulse {
-    animation: statusPulse 1.8s infinite;
-}
-@keyframes statusPulse {
-    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(42, 126, 75, 0.45); }
-    70% { transform: scale(1.05); box-shadow: 0 0 0 5px rgba(42, 126, 75, 0); }
-    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(42, 126, 75, 0); }
-}
-.hero-eyebrow {
-    display: inline-block;
-    color: var(--rust) !important;
-    font-family: 'DM Mono', monospace;
-    font-size: 0.72rem;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    font-weight: 600;
-    margin-bottom: 0.4rem;
-}
-.hero-p {
-    color: #4b544d !important;
-    font-size: 1.05rem;
-    line-height: 1.7;
-    max-width: 740px;
-    margin-top: 0.8rem;
-}
-
-.arch-card {
-    background: #ffffff;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 1.5rem;
-    height: 100%;
-    box-sizing: border-box;
-    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
-}
-.arch-card:hover {
-    transform: translateY(-3px);
-    border-color: #bccbbd;
-    box-shadow: 0 8px 24px rgba(27, 53, 39, 0.06);
-}
-.arch-label {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.68rem;
-    letter-spacing: 0.14em;
-    color: var(--rust) !important;
-    text-transform: uppercase;
-    font-weight: 600;
-}
-.arch-card h3 { font-size: 1.35rem; margin: 0.6rem 0 0.5rem; }
-.arch-card p { color: #555f57 !important; font-size: 0.92rem; line-height: 1.6; }
-
-.stButton > button:not([data-testid="stBaseButton-headerNoPadding"]),
-.stDownloadButton > button {
-    border-radius: 10px !important;
-    min-height: 42px !important;
-    padding: 8px 20px !important;
-    font-family: 'DM Sans', sans-serif !important;
-    font-size: 0.92rem !important;
-    font-weight: 600 !important;
-    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
-    cursor: pointer !important;
-}
-
-.stButton > button[kind="primary"],
-.stButton > button[data-testid="baseButton-primary"] {
-    background: linear-gradient(180deg, #edf4ec 0%, #dbe9da 100%) !important;
-    color: #1b3527 !important;
-    border: 1px solid #b2c9b1 !important;
-    box-shadow: 0 2px 6px rgba(27, 53, 39, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
-}
-.stButton > button[kind="primary"] *,
-.stButton > button[kind="primary"] p {
-    color: #1b3527 !important;
-    font-weight: 600 !important;
-}
-.stButton > button[kind="primary"]:hover {
-    background: linear-gradient(180deg, #e4efe2 0%, #cfe2ce 100%) !important;
-    border-color: #9ab999 !important;
-    box-shadow: 0 5px 14px rgba(27, 53, 39, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
-    transform: translateY(-1.5px) !important;
-}
-
-.stButton > button:not([kind="primary"]):not([data-testid="baseButton-primary"]) {
-    background: #ffffff !important;
-    color: #2e3a31 !important;
-    border: 1px solid #ded9cd !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03) !important;
-}
-.stButton > button:not([kind="primary"]):not([data-testid="baseButton-primary"]) * {
-    color: #2e3a31 !important;
-    font-weight: 600 !important;
-}
-.stButton > button:not([kind="primary"]):not([data-testid="baseButton-primary"]):hover {
-    background: #fbf9f4 !important;
-    border-color: #b8cbb8 !important;
-    transform: translateY(-1.5px) !important;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05) !important;
-}
-
-[data-testid="stTooltipIcon"],
-[data-testid="stTooltipHoverTarget"],
-div[data-testid="stTooltipHoverTarget"] button,
-button[data-testid="stBaseButton-headerNoPadding"],
-[data-testid="stHelpIcon"] {
-    all: unset !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 18px !important;
-    height: 18px !important;
-    padding: 0 !important;
-    margin: 0 0 0 6px !important;
-    border: none !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    cursor: help !important;
-}
-[data-testid="stTooltipIcon"] svg,
-[data-testid="stTooltipHoverTarget"] svg,
-button[data-testid="stBaseButton-headerNoPadding"] svg,
-[data-testid="stHelpIcon"] svg {
-    display: block !important;
-    width: 16px !important;
-    height: 16px !important;
-    fill: #557764 !important;
-    color: #557764 !important;
-}
-
-[data-testid="stFileUploader"] {
-    background: #ffffff !important;
-    border: 1px solid var(--line) !important;
-    border-radius: 14px !important;
-    padding: 16px !important;
-}
-[data-testid="stFileUploader"] section {
-    background: #faf8f2 !important;
-    border: 1.5px dashed #c6d3c3 !important;
-    border-radius: 12px !important;
-    padding: 24px 20px !important;
-    transition: border-color 0.2s ease, background 0.2s ease;
-}
-[data-testid="stFileUploader"] section:hover {
-    border-color: #8dae89 !important;
-    background: #f4f8f2 !important;
-}
-[data-testid="stFileUploader"] section button {
-    background: #ffffff !important;
-    color: #1b3527 !important;
-    border: 1px solid #b8ccb6 !important;
-    border-radius: 9px !important;
-    font-weight: 600 !important;
-}
-
-[data-testid="stChatMessage"] {
-    background: #ffffff !important;
-    border: 1px solid var(--line) !important;
-    border-radius: 14px !important;
-    padding: 1rem 1.25rem !important;
-    margin: 0.75rem 0 !important;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02) !important;
-}
-
-[data-testid="stChatInput"] {
-    background: #ffffff !important;
-    border: 1px solid #c9c5b8 !important;
-    border-radius: 14px !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04) !important;
-}
-
-[data-testid="stExpander"] {
-    background: #ffffff !important;
-    border: 1px solid var(--line) !important;
-    border-radius: 12px !important;
-}
-
-.prompt-pill-btn > button {
-    background: #ffffff !important;
-    border: 1px solid #d5d0c2 !important;
-    color: #354238 !important;
-    border-radius: 20px !important;
-    font-size: 0.85rem !important;
-    min-height: 36px !important;
-    padding: 6px 14px !important;
-    text-align: left !important;
-    width: 100% !important;
-}
-.prompt-pill-btn > button:hover {
-    background: #f1f7ef !important;
-    border-color: #a4c0a1 !important;
-    color: #1b3527 !important;
-    transform: translateY(-1px) !important;
-}
-
-[data-testid="stMetric"] {
-    background: #ffffff !important;
-    border: 1px solid var(--line) !important;
-    border-radius: 14px !important;
-    padding: 1.1rem 1.25rem !important;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02) !important;
-    min-height: 115px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: center !important;
-}
-[data-testid="stMetricLabel"] p {
-    color: var(--muted) !important;
-    font-size: 0.82rem !important;
-    font-weight: 500 !important;
-    margin-bottom: 0.25rem !important;
-}
-[data-testid="stMetricValue"],
-[data-testid="stMetricValue"] > div {
-    color: var(--forest-dark) !important;
-    font-family: 'Playfair Display', Georgia, serif !important;
-    font-weight: 600 !important;
-    font-size: clamp(1.15rem, 1.55vw, 1.65rem) !important;
-    line-height: 1.25 !important;
-    white-space: normal !important;
-    word-break: break-word !important;
-    overflow: visible !important;
-    text-overflow: clip !important;
-}
-
-/* ==============================================================================
-   Smooth Scrolling, Entrance Animations & Micro-Interactions
-   ============================================================================== */
-html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"], .main, section.main {
-    scroll-behavior: smooth !important;
-    -webkit-overflow-scrolling: touch !important;
-    overscroll-behavior-y: auto !important;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-}
-
-@keyframes fadeSlideUp {
-    0% {
-        opacity: 0;
-        transform: translateY(16px);
-    }
-    100% {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@keyframes gentleCardFloat {
-    0% {
-        opacity: 0;
-        transform: translateY(12px) scale(0.995);
-    }
-    100% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-}
-
-/* Staggered entrance animations */
-.hero-box {
-    animation: fadeSlideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
-    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease, border-color 0.25s ease;
-}
-.hero-box:hover {
-    transform: translateY(-2px);
-    border-color: #c9d8c8;
-    box-shadow: 0 8px 28px rgba(27, 53, 39, 0.06);
-}
-
-[data-testid="stMetric"] {
-    animation: fadeSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease, border-color 0.25s ease !important;
-}
-[data-testid="column"]:nth-child(1) [data-testid="stMetric"] { animation-delay: 0.04s; }
-[data-testid="column"]:nth-child(2) [data-testid="stMetric"] { animation-delay: 0.08s; }
-[data-testid="column"]:nth-child(3) [data-testid="stMetric"] { animation-delay: 0.12s; }
-[data-testid="column"]:nth-child(4) [data-testid="stMetric"] { animation-delay: 0.16s; }
-
-[data-testid="stMetric"]:hover {
-    transform: translateY(-4px) !important;
-    border-color: #b8ccb6 !important;
-    box-shadow: 0 10px 26px rgba(27, 53, 39, 0.07) !important;
-}
-
-.arch-card {
-    animation: fadeSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
-    transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.32s ease, border-color 0.25s ease !important;
-}
-.arch-card:hover {
-    transform: translateY(-4px) !important;
-    border-color: #a4c0a1 !important;
-    box-shadow: 0 12px 28px rgba(27, 53, 39, 0.08) !important;
-}
-
-[data-testid="stChatMessage"] {
-    animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
-    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease !important;
-}
-[data-testid="stChatMessage"]:hover {
-    transform: translateY(-1.5px) !important;
-    box-shadow: 0 6px 20px rgba(27, 53, 39, 0.04) !important;
-}
-
-.prompt-pill-btn {
-    animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.prompt-pill-btn:nth-child(1) { animation-delay: 0.05s; }
-.prompt-pill-btn:nth-child(2) { animation-delay: 0.1s; }
-.prompt-pill-btn:nth-child(3) { animation-delay: 0.15s; }
-
-.prompt-pill-btn > button {
-    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
-}
-.prompt-pill-btn > button:hover {
-    transform: translateY(-3px) scale(1.01) !important;
-    box-shadow: 0 6px 18px rgba(27, 53, 39, 0.08) !important;
-    border-color: #a4c0a1 !important;
-    color: #1b3527 !important;
-}
-.prompt-pill-btn > button:active {
-    transform: translateY(0) scale(0.99) !important;
-}
-
-.stButton > button {
-    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
-}
-.stButton > button:active {
-    transform: scale(0.98) !important;
-}
-
-
-/* ==============================================================================
-   Distinct Verified Sources & Evidence Cards Styling
-   ============================================================================== */
-.citation-evidence-box {
-    margin-top: 1.25rem;
-    margin-bottom: 0.75rem;
-    background: linear-gradient(180deg, #f7f9f6 0%, #edf3eb 100%);
-    border: 1px solid #c9d8c7;
-    border-left: 4px solid #2a4c3a;
-    border-radius: 10px;
-    padding: 14px 18px;
-    box-shadow: 0 2px 8px rgba(27, 53, 39, 0.04);
-}
-
-.citation-box-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-bottom: 9px;
-    margin-bottom: 11px;
-    border-bottom: 1px dashed #cad9c9;
-}
-
-.citation-box-title {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-family: 'DM Mono', monospace;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    color: #b3593b;
-    text-transform: uppercase;
-}
-
-.citation-header-icon {
-    font-size: 0.95rem;
-}
-
-.citation-total-badge {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.70rem;
-    font-weight: 600;
-    color: #243f31;
-    background: #e2ede0;
-    border: 1px solid #c2d7bf;
-    padding: 2px 9px;
-    border-radius: 12px;
-}
-
-.citation-items-container {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-}
-
-.citation-item-card {
-    background: #ffffff;
-    border: 1px solid #dae5d9;
-    border-radius: 7px;
-    padding: 10px 14px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.citation-item-card:hover {
-    transform: translateY(-1.5px);
-    border-color: #a4c0a2;
-    box-shadow: 0 4px 12px rgba(27, 53, 39, 0.06);
-}
-
-.citation-item-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 7px;
-}
-
-.citation-index-badge {
-    background: #1b3527;
-    color: #ffffff;
-    font-family: 'DM Mono', monospace;
-    font-size: 0.72rem;
-    font-weight: 700;
-    padding: 2px 7px;
-    border-radius: 4px;
-    line-height: 1.2;
-}
-
-.citation-doc-name {
-    font-family: 'DM Sans', sans-serif;
-    font-weight: 600;
-    font-size: 0.88rem;
-    color: #1b3527;
-    word-break: break-word;
-    margin-right: auto;
-}
-
-.citation-meta-pill {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.72rem;
-    padding: 2px 8px;
-    border-radius: 4px;
-    line-height: 1.2;
-    white-space: nowrap;
-}
-
-.citation-meta-pill.page-pill {
-    background: #f0f4ef;
-    color: #385f4b;
-    border: 1px solid #cedecc;
-    font-weight: 500;
-}
-
-.citation-meta-pill.rel-pill {
-    background: #eaf4e8;
-    color: #1e6933;
-    border: 1px solid #bde2bf;
-    font-weight: 600;
-}
-
-.citation-snippet-quote {
-    font-family: 'DM Sans', -apple-system, sans-serif;
-    font-size: 0.83rem;
-    line-height: 1.48;
-    color: #4a574d;
-    font-style: italic;
-    background: #fbfdfa;
-    border-left: 3px solid #8eaf8b;
-    padding: 7px 12px;
-    border-radius: 0 5px 5px 0;
-    margin-top: 7px;
-    word-break: break-word;
-}
-
-[data-testid="stChatMessage"] blockquote {
-    background: #f6f9f5 !important;
-    border-left: 3px solid #8fae89 !important;
-    color: #445348 !important;
-    font-style: italic !important;
-    padding: 6px 14px !important;
-    border-radius: 0 6px 6px 0 !important;
-    margin: 8px 0 !important;
-}
-
-/* ==============================================================================
-   Callout Banner Styling (100% Contrast & Legibility on Dark Themes)
-   ============================================================================== */
-.callout-banner {
-    background: linear-gradient(135deg, #1b3527 0%, #294c39 100%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
-    border-radius: 14px !important;
-    padding: 24px 28px !important;
-    box-shadow: 0 4px 18px rgba(27, 53, 39, 0.15) !important;
-    color: #ffffff !important;
-}
-
-.callout-banner,
-.callout-banner * {
-    color: #ffffff !important;
-}
-
-.callout-banner .banner-eyebrow {
-    font-family: 'DM Mono', monospace !important;
-    font-size: 0.70rem !important;
-    letter-spacing: 0.16em !important;
-    color: #9fe2b5 !important;
-    text-transform: uppercase !important;
-    font-weight: 600 !important;
-    margin-bottom: 0.45rem !important;
-}
-
-.callout-banner .callout-heading {
-    font-family: 'Playfair Display', Georgia, serif !important;
-    font-size: 1.35rem !important;
-    font-weight: 600 !important;
-    color: #ffffff !important;
-    margin: 0.35rem 0 0.55rem !important;
-    line-height: 1.35 !important;
-    letter-spacing: -0.01em !important;
-}
-
-.callout-banner .banner-sub {
-    font-family: 'DM Sans', -apple-system, sans-serif !important;
-    color: #e2f1e6 !important;
-    margin: 0 !important;
-    font-size: 0.94rem !important;
-    line-height: 1.65 !important;
-}
-
-.callout-banner a {
-    color: #9fe2b5 !important;
-    text-decoration: underline !important;
-}
-
-</style>
-""", unsafe_allow_html=True)
+st.markdown(APP_CSS, unsafe_allow_html=True)
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
@@ -983,6 +29,9 @@ if "confirm_delete_id" not in st.session_state:
 
 if "current_conv_id" not in st.session_state:
     st.session_state.current_conv_id = None
+
+if "active_page" not in st.session_state:
+    st.session_state.active_page = "Overview"
 
 # Initialize FastAPI client with session token from session state or query param
 token_candidate = st.session_state.get("auth_token") or st.query_params.get("token")
@@ -1002,8 +51,18 @@ if token_candidate and "user" not in st.session_state:
         st.session_state.user = None
         st.session_state.logged_in = False
         st.session_state.is_admin = False
+        st.session_state.active_page = "Overview"
         if "token" in st.query_params:
             del st.query_params["token"]
+
+def launch_ai_inquiry(starter_prompt: Optional[str] = None):
+    """Switch to the AI Assistant workspace, optionally queuing a fresh starter inquiry."""
+    if starter_prompt:
+        st.session_state.current_conv_id = None
+        st.session_state.messages = []
+        st.session_state["submitted_prompt"] = starter_prompt
+    st.session_state.active_page = "AI Assistant"
+    st.rerun()
 
 def display_clean_error(title: str, error_msg: Any):
     """Present a clean, professional user alert with optional collapsible technical details."""
@@ -1030,13 +89,22 @@ def display_clean_error(title: str, error_msg: Any):
 
 def render_auth_portal(client: APIClient):
     st.markdown("""
-    <div class="hero-box" style="text-align: center; margin: 2rem auto; max-width: 580px;">
+    <div class="hero-box" style="text-align: center; margin: 1.5rem auto 1.35rem; max-width: 680px;">
         <div class="hero-content">
-            <span class="hero-eyebrow">ENTERPRISE SECURITY & KNOWLEDGE ARCHIVE</span>
-            <h1 style="font-size: 2.2rem; margin-top: 0.3rem;">LabhTex Intelligence<span>.</span></h1>
-            <p class="hero-p" style="margin: 0 auto; max-width: 460px;">
-                Authenticated access for textile engineers, fabric consultants, and authorized quality auditors.
+            <div style="margin-bottom: 0.75rem;">
+                <span class="atelier-badge-gold">LABHTEX TEXTILE ATELIER</span>
+                <span class="atelier-badge-glass">LACE &amp; FABRIC INTELLIGENCE</span>
+            </div>
+            <h1 style="font-size: clamp(2.4rem, 4.2vw, 3.35rem); margin-top: 0.35rem;">LabhTex <span class="hero-silk-italic">Intelligence</span><span class="hero-accent-dot">.</span></h1>
+            <p class="hero-p" style="margin: 0.7rem auto 0; max-width: 500px;">
+                Technical advisory workspace for textile engineers, lace specialists, and garment quality teams.
             </p>
+        </div>
+    </div>
+    <div class="kinetic-marquee-wrap" style="max-width: 680px; margin: 0 auto 1.35rem;">
+        <div class="kinetic-marquee-track">
+            <div class="kinetic-marquee-item">RASCHEL WARP-KNIT <span class="dot">✦</span> LEAVERS COUTURE <span class="dot">✦</span> CHANTILLY &amp; GUIPURE <span class="dot">✦</span> ASTM D3786 BURST <span class="dot">✦</span> GARMENT PLACEMENT <span class="dot">✦</span></div>
+            <div class="kinetic-marquee-item">RASCHEL WARP-KNIT <span class="dot">✦</span> LEAVERS COUTURE <span class="dot">✦</span> CHANTILLY &amp; GUIPURE <span class="dot">✦</span> ASTM D3786 BURST <span class="dot">✦</span> GARMENT PLACEMENT <span class="dot">✦</span></div>
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -1053,13 +121,13 @@ def render_auth_portal(client: APIClient):
         status_html = """
         <div style="text-align: center; margin-bottom: 0.8rem;">
             <div class="system-status-pill online">
-                <span class="pulse-dot pulse"></span> Cloud Knowledge Engine Connected
+                <span class="pulse-dot pulse"></span> Textile Knowledge Engine Ready
             </div>
         </div>
         """ if is_verified else """
         <div style="text-align: center; margin-bottom: 0.8rem;">
             <div class="system-status-pill ready">
-                <span class="pulse-dot pulse" style="background:#b3593b;"></span> Initializing Secure Workspace
+                <span class="pulse-dot pulse" style="background:#C29852;"></span> Connecting Workspace
             </div>
         </div>
         """
@@ -1085,6 +153,7 @@ def render_auth_portal(client: APIClient):
                             st.session_state.user = res["user"]
                             st.session_state.logged_in = True
                             st.session_state.is_admin = (res["user"].get("role") == "admin")
+                            st.session_state.active_page = "Overview"
                             st.query_params["token"] = res["token"]
                             st.rerun()
                         else:
@@ -1139,9 +208,9 @@ api_key_set = bool(
 with st.sidebar:
     st.markdown("""
     <div class="brand-card">
-        <div class="brand-tag">ENTERPRISE RAG PLATFORM</div>
+        <div class="brand-tag">LABHTEX ATELIER</div>
         <div class="brand-title">LabhTex<br>Intelligence<span>.</span></div>
-        <p class="brand-sub">Technical Auditing & Knowledge Workspace</p>
+        <p class="brand-sub">Lace Engineering &amp; Advisory Portal</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -1152,20 +221,20 @@ with st.sidebar:
 
     if is_admin:
         st.markdown(f"""
-        <div style="background: rgba(42, 76, 58, 0.45); border: 1px solid #5ee08b; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px;">
-            <div style="font-family: 'DM Mono', monospace; font-size: 0.65rem; color: #9fe2b5; letter-spacing: 0.12em; text-transform: uppercase;">Active Identity</div>
-            <div style="font-size: 0.88rem; font-weight: 600; color: #ffffff; display: flex; align-items: center; gap: 6px; margin-top: 2px;">
+        <div style="background: rgba(230, 199, 142, 0.14); border: 1px solid rgba(230, 199, 142, 0.45); border-left: 4px solid #E6C78E; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;">
+            <div style="font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem; color: #E6C78E; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600;">Active Identity</div>
+            <div style="font-size: 0.9rem; font-weight: 600; color: #FAF8F4; display: flex; align-items: center; gap: 7px; margin-top: 3px;">
                 <span class="pulse-dot"></span> {user_name}
             </div>
-            <div style="font-size: 0.72rem; color: #d0edd8; margin-top: 2px;">{user_email} (Admin)</div>
+            <div style="font-size: 0.72rem; color: rgba(250, 248, 244, 0.80); margin-top: 2px; overflow-wrap: anywhere;">{user_email} · Admin</div>
         </div>
         """, unsafe_allow_html=True)
     else:
         st.markdown(f"""
-        <div style="background: rgba(0,0,0,0.18); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px;">
-            <div style="font-family: 'DM Mono', monospace; font-size: 0.65rem; color: #b8ccb6; letter-spacing: 0.12em; text-transform: uppercase;">Active Identity</div>
-            <div style="font-size: 0.88rem; font-weight: 600; color: #f7f6f0; margin-top: 2px;">{user_name}</div>
-            <div style="font-size: 0.72rem; color: #a4bea9; margin-top: 2px;">{user_email}</div>
+        <div style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;">
+            <div style="font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem; color: #E6C78E; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600;">Active Identity</div>
+            <div style="font-size: 0.9rem; font-weight: 600; color: #FAF8F4; margin-top: 3px;">{user_name}</div>
+            <div style="font-size: 0.72rem; color: rgba(250, 248, 244, 0.80); margin-top: 2px; overflow-wrap: anywhere;">{user_email}</div>
         </div>
         """, unsafe_allow_html=True)
 
@@ -1175,20 +244,61 @@ with st.sidebar:
         st.session_state.user = None
         st.session_state.logged_in = False
         st.session_state.is_admin = False
+        st.session_state.active_page = "Overview"
         st.session_state.current_conv_id = None
         st.session_state.messages = []
         if "token" in st.query_params:
             del st.query_params["token"]
         st.rerun()
 
-    st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
+    if "active_page" not in st.session_state:
+        st.session_state.active_page = "Overview"
 
-    # Conversation Archive (Persistent in MongoDB Atlas)
-    st.markdown("<div style='font-family:DM Mono,monospace;font-size:0.68rem;letter-spacing:0.12em;color:#b8ccb6;margin-bottom:6px;text-transform:uppercase;'>CONVERSATIONS</div>", unsafe_allow_html=True)
+    if st.session_state.is_admin:
+        nav_items = [
+            ("Overview", "01 / OVERVIEW"),
+            ("AI Assistant", "02 / AI ASSISTANT"),
+            ("Knowledge Base", "03 / KNOWLEDGE BASE"),
+        ]
+    else:
+        nav_items = [
+            ("Overview", "01 / OVERVIEW"),
+            ("AI Assistant", "02 / AI ASSISTANT"),
+        ]
+
+    # Validate active_page
+    valid_keys = [k for k, _ in nav_items]
+    if st.session_state.active_page not in valid_keys:
+        st.session_state.active_page = "Overview"
+
+    with st.container(key="sidebar_nav_box", border=True):
+        st.markdown(
+            "<div style='font-family:IBM Plex Mono,monospace;font-size:0.64rem;font-weight:600;letter-spacing:0.14em;color:#E6C78E;text-transform:uppercase;margin-bottom:8px;'>WORKSPACE MODULES</div>",
+            unsafe_allow_html=True
+        )
+        for page_key, page_label in nav_items:
+            is_active = (st.session_state.active_page == page_key)
+            if st.button(
+                page_label,
+                key=f"nav_mod_btn_{page_key}",
+                type="primary" if is_active else "secondary",
+                use_container_width=True
+            ):
+                if st.session_state.active_page != page_key:
+                    st.session_state.active_page = page_key
+                    st.rerun()
+
+    page = st.session_state.active_page
+
+    st.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
+
+    # Conversation Archive
+    st.markdown("<div style='font-family:IBM Plex Mono,monospace;font-size:0.65rem;font-weight:600;letter-spacing:0.14em;color:#E6C78E;margin-bottom:6px;text-transform:uppercase;'>CONVERSATIONS</div>", unsafe_allow_html=True)
 
     if st.button("+ New Query", use_container_width=True):
         st.session_state.current_conv_id = None
         st.session_state.messages = []
+        st.session_state.active_page = "AI Assistant"
         st.rerun()
 
     ok_convs, conv_list = api_client.list_conversations()
@@ -1196,7 +306,7 @@ with st.sidebar:
         curr_id = st.session_state.get("current_conv_id")
         total_convs = len(conv_list)
         show_all = st.session_state.get("show_all_chats", False)
-        
+
         # Display top 5 recent chats by default, or all if expanded
         displayed_convs = conv_list if show_all else conv_list[:5]
 
@@ -1213,6 +323,7 @@ with st.sidebar:
                 ok_m, msgs = api_client.get_messages(c_id)
                 if ok_m:
                     st.session_state.messages = msgs
+                st.session_state.active_page = "AI Assistant"
                 st.rerun()
 
         # If there are more than 5 conversations, provide View All / Show Less button
@@ -1240,75 +351,33 @@ with st.sidebar:
 
     st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
 
-    if "active_page" not in st.session_state:
-        st.session_state.active_page = "AI Assistant"
-
-    if st.session_state.is_admin:
-        nav_items = [
-            ("AI Assistant", "01 / AI ASSISTANT"),
-            ("Knowledge Base", "02 / KNOWLEDGE BASE"),
-            ("Overview", "03 / OVERVIEW"),
-        ]
-    else:
-        nav_items = [
-            ("AI Assistant", "01 / AI ASSISTANT"),
-            ("Overview", "02 / OVERVIEW"),
-        ]
-
-    # Validate active_page
-    valid_keys = [k for k, _ in nav_items]
-    if st.session_state.active_page not in valid_keys:
-        st.session_state.active_page = "AI Assistant"
-
-    with st.container(border=True):
-        st.markdown(
-            "<div style='font-family:DM Mono,monospace;font-size:0.66rem;font-weight:600;letter-spacing:0.14em;color:#9cbda4;text-transform:uppercase;margin-bottom:8px;'>WORKSPACE MODULES</div>",
-            unsafe_allow_html=True
-        )
-        for page_key, page_label in nav_items:
-            is_active = (st.session_state.active_page == page_key)
-            if st.button(
-                page_label,
-                key=f"nav_mod_btn_{page_key}",
-                type="primary" if is_active else "secondary",
-                use_container_width=True
-            ):
-                if st.session_state.active_page != page_key:
-                    st.session_state.active_page = page_key
-                    st.rerun()
-
-    page = st.session_state.active_page
-
     if st.session_state.is_admin:
         if "admin_kb_stats" not in st.session_state:
             ok_s, s_data = api_client.admin_get_stats()
             if ok_s and s_data:
                 st.session_state.admin_kb_stats = s_data
         sidebar_stats = st.session_state.get("admin_kb_stats", {})
-        sidebar_chunks = sidebar_stats.get("total_chunks", "—")
+        sidebar_docs = sidebar_stats.get("total_documents", "—")
         st.markdown(f"""
         <div class="status-badge-container">
-            <div class="status-pill"><span class="pulse-dot"></span> Pipeline Active</div>
-            <div style="font-size:0.75rem; color:#d8eedf; line-height:1.7;">
-                • PyMuPDF Extraction<br>
-                • all-MiniLM-L6-v2 (384d)<br>
-                • MongoDB Atlas Vector<br>
+            <div class="status-pill"><span class="pulse-dot"></span> Knowledge Base Active</div>
+            <div style="font-size:0.76rem; color:rgba(250,248,244,0.85); line-height:1.6;">
+                • Approved Textile Manuals<br>
+                • ISO &amp; ASTM Standards<br>
                 • {active_llm_name}
             </div>
-            <div style="border-top: 1px solid rgba(255,255,255,0.15); margin-top: 8px; padding-top: 8px; font-family:'DM Mono',monospace; font-size:0.73rem; line-height: 1.6;">
-                <div style="color: #bde4c8;">Vector Database: <strong style="color: #ffffff;">{sidebar_chunks} chunks</strong></div>
-                <div style="color: #bde4c8;">LLM API: <strong style="color: {'#5ee08b' if api_key_set else '#f3a988'};">{'Connected' if api_key_set else 'Key Missing'}</strong></div>
+            <div style="border-top: 1px solid rgba(230,199,142,0.20); margin-top: 8px; padding-top: 8px; font-family:'IBM Plex Mono',monospace; font-size:0.71rem; line-height: 1.6;">
+                <div style="color: rgba(250,248,244,0.75);">Documents: <strong style="color: #E6C78E;">{sidebar_docs} indexed</strong></div>
+                <div style="color: rgba(250,248,244,0.75);">AI Service: <strong style="color: {'#5EE09A' if api_key_set else '#E6C78E'};">{'Connected' if api_key_set else 'Key Missing'}</strong></div>
             </div>
         </div>
         """, unsafe_allow_html=True)
     else:
         st.markdown("""
-        <div style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px; padding: 12px 14px; margin-top: 1.2rem;">
-            <div style="display: flex; align-items: center; gap: 6px; font-family: 'DM Mono', monospace; font-size: 0.74rem; color: #5ee08b; font-weight: 600;">
-                <span class="pulse-dot"></span> Approved Knowledge Base Active
-            </div>
-            <div style="font-size: 0.74rem; color: #c4d7c9; margin-top: 5px; line-height: 1.45;">
-                Verified textile reference standards, ISO/ASTM test methods & operations active.
+        <div class="status-badge-container">
+            <div class="status-pill"><span class="pulse-dot"></span> Approved Library Active</div>
+            <div style="font-size: 0.76rem; color: rgba(250,248,244,0.82); margin-top: 4px; line-height: 1.5;">
+                Verified lace constructions, ISO/ASTM test methods &amp; garment guides active.
             </div>
         </div>
         """, unsafe_allow_html=True)
@@ -1319,21 +388,47 @@ if page in ["Knowledge Base"]:
         st.error("Unauthorized Access: Administrative authentication required.")
         st.stop()
 
-if page == "Overview":
-    if st.session_state.is_admin:
-        st.markdown("""
-        <div class="hero-box">
-            <div class="hero-content">
-                <span class="hero-eyebrow">ADMINISTRATIVE TELEMETRY & SYSTEM HEALTH</span>
-                <h1>Real Database Statistics</h1>
-                <p class="hero-p">
-                    Real-time operational metrics across MongoDB Atlas collections, vector embeddings,
-                    and indexed technical textile literature.
-                </p>
+def render_lace_profile_card(
+    key_suffix: str,
+    card_class: str,
+    eyebrow: str,
+    title: str,
+    summary: str,
+    construction: str,
+    fibers: str,
+    best_for: str,
+    button_label: str,
+    starter_prompt: str,
+):
+    """Render a scannable textile lace profile card paired with an Ask AI launcher."""
+    class_attr = f"arch-card lace-profile-card {card_class}".strip()
+    st.markdown(f"""
+    <div class="{class_attr}" style="margin-bottom: 1.05rem;">
+        <div class="arch-label">{eyebrow}</div>
+        <h3>{title}</h3>
+        <p>{summary}</p>
+        <div class="lace-spec-list">
+            <div class="lace-spec-row">
+                <span class="lace-spec-key">Construction</span>
+                <span class="lace-spec-val">{construction}</span>
+            </div>
+            <div class="lace-spec-row">
+                <span class="lace-spec-key">Fibers</span>
+                <span class="lace-spec-val">{fibers}</span>
+            </div>
+            <div class="lace-spec-row">
+                <span class="lace-spec-key">Best For</span>
+                <span class="lace-spec-val">{best_for}</span>
             </div>
         </div>
-        """, unsafe_allow_html=True)
+    </div>
+    """, unsafe_allow_html=True)
+    with st.container(key=f"overview_card_cta_{key_suffix}"):
+        if st.button(button_label, key=f"btn_lace_ask_{key_suffix}", use_container_width=True):
+            launch_ai_inquiry(starter_prompt)
 
+if page == "Overview":
+    if st.session_state.is_admin:
         ok_stats, kb_stats = api_client.admin_get_stats()
         if ok_stats and kb_stats:
             st.session_state.admin_kb_stats = kb_stats
@@ -1346,177 +441,243 @@ if page == "Overview":
         collection_name = kb_stats.get("collection_name", "document_chunks") if ok_stats else "document_chunks"
         docs_collection_name = kb_stats.get("docs_collection_name", "documents") if ok_stats else "documents"
         vector_index_name = kb_stats.get("vector_index_name", "vector_index") if ok_stats else "vector_index"
-        vector_search_mode = kb_stats.get("vector_search_mode", "MongoDB Atlas Vector Search") if ok_stats else "Unavailable"
+        vector_search_mode = kb_stats.get("vector_search_mode", "Active") if ok_stats else "Unavailable"
         atlas_ready = kb_stats.get("atlas_vector_index_ready", False) if ok_stats else False
-        embedding_model = "all-MiniLM-L6-v2 (384-dimensional dense vectors)"
         db_connected = bool(ok_stats and kb_stats.get("database_connected", False))
+
+        st.markdown("""
+        <div class="hero-box">
+            <div class="hero-content">
+                <div style="margin-bottom: 0.7rem;">
+                    <span class="atelier-badge-gold">LABHTEX TEXTILE ATELIER</span>
+                    <span class="atelier-badge-glass">ADMIN WORKSPACE OVERVIEW</span>
+                </div>
+                <h1>Lace Advisory &amp; <span class="hero-silk-italic">Library</span> Overview<span class="hero-accent-dot">.</span></h1>
+                <p class="hero-p">
+                    Central workspace for your textile and lace knowledge base. Review indexed manuals,
+                    verify library readiness, or launch the AI Lace Assistant to answer production and specification queries.
+                </p>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        with st.container(key="overview_hero_cta"):
+            cta_left, cta_right = st.columns([1.65, 1.05], gap="large", vertical_alignment="center")
+            with cta_left:
+                st.markdown("""
+                <div class="overview-cta-eyebrow">PRIMARY WORKSPACE ACTION</div>
+                <div class="overview-cta-title">Consult the LabhTex AI Lace Assistant</div>
+                <p class="overview-cta-sub">
+                    Ask technical questions across lace constructions, yarn specs, burst strength standards, and garment applications.
+                </p>
+                """, unsafe_allow_html=True)
+            with cta_right:
+                if st.button("✦  Open AI Lace Assistant  →", key="btn_admin_hero_ai", type="primary", use_container_width=True):
+                    launch_ai_inquiry()
+                if st.button("Manage Knowledge Base  →", key="btn_admin_hero_kb", use_container_width=True):
+                    st.session_state.active_page = "Knowledge Base"
+                    st.rerun()
 
         m1, m2, m3, m4 = st.columns(4)
         with m1:
-            st.metric("Total Indexed PDFs", total_indexed_sources)
+            st.metric("Indexed Manuals", total_indexed_sources)
         with m2:
-            st.metric("Total Vector Chunks", total_chunks)
+            st.metric("Indexed Sections", total_chunks)
         with m3:
-            st.metric("Collection Name", collection_name)
+            st.metric("Library Status", "Ready" if total_indexed_sources > 0 else "No Manuals")
         with m4:
-            st.metric("Database Status", "Connected" if db_connected else "Offline")
-
-        if db_connected and not atlas_ready:
-            st.info(
-                f"Atlas Vector Search index `{vector_index_name}` on `{collection_name}` is not active yet. "
-                "Semantic retrieval is currently running via the MongoDB NumPy fallback."
-            )
+            st.metric("AI Service", "Connected" if api_key_set else "Key Needed")
 
         st.divider()
 
         col_left, col_right = st.columns([1.5, 1], gap="large")
 
         with col_left:
-            st.subheader("Persistent Vector Collection Inventory")
+            st.subheader("Approved Reference Manuals")
             if not docs_list:
-                st.info("No documents are currently indexed in MongoDB.")
+                st.info("No technical manuals are uploaded yet. Open Knowledge Base to add your company lace & fabric PDFs.")
             else:
                 table_rows = []
                 for doc in docs_list:
                     chunk_cnt = doc.get("chunk_count", 0)
                     share = (chunk_cnt / total_chunks * 100) if total_chunks > 0 else 0
                     table_rows.append({
-                        "Document ID": doc.get("document_id", ""),
-                        "Filename": doc.get("filename", "Unknown"),
-                        "Chunks": chunk_cnt,
-                        "Collection Share": f"{share:.1f}%",
-                        "Status": doc.get("status", "Indexed")
+                        "Document Name": doc.get("filename", "Unknown"),
+                        "Sections": chunk_cnt,
+                        "Library Share": f"{share:.1f}%",
+                        "Status": doc.get("status", "Indexed"),
                     })
                 st.dataframe(table_rows, use_container_width=True, hide_index=True)
 
         with col_right:
-            st.subheader("System Infrastructure")
+            st.subheader("Library Readiness & Scope")
+            readiness_note = (
+                f"<strong>{total_indexed_sources}</strong> manual(s) and <strong>{total_chunks}</strong> searchable sections are live for your team."
+                if total_indexed_sources > 0
+                else "Upload at least one lace or fabric specification PDF in Knowledge Base to enable cited answers."
+            )
             st.markdown(f"""
             <div class="arch-card">
-                <div class="arch-label">RUNTIME SPECIFICATIONS</div>
-                <p style="margin-top: 0.8rem; line-height: 1.8;">
-                    <strong>Vector DB:</strong> {vector_search_mode}<br>
-                    <strong>Chunks Collection:</strong> <code>{collection_name}</code><br>
-                    <strong>Registry Collection:</strong> <code>{docs_collection_name}</code><br>
-                    <strong>Atlas Vector Index:</strong> <code>{vector_index_name}</code><br>
-                    <strong>Distance Metric:</strong> Cosine Similarity (384d)<br>
-                    <strong>Embedding Model:</strong> <code>{embedding_model}</code><br>
-                    <strong>Synthesis Model:</strong> <code>{active_llm_name}</code><br>
-                    <strong>Chunk Geometry:</strong> 500 chars (100 char overlap)
-                </p>
+                <div class="arch-label">OPERATIONAL SUMMARY</div>
+                <p style="margin-top: 0.75rem;">{readiness_note}</p>
+                <div class="lace-spec-list">
+                    <div class="lace-spec-row">
+                        <span class="lace-spec-key">AI Engine</span>
+                        <span class="lace-spec-val">{active_llm_name}</span>
+                    </div>
+                    <div class="lace-spec-row">
+                        <span class="lace-spec-key">Storage</span>
+                        <span class="lace-spec-val">{"Cloud Library Connected" if db_connected else "Offline"}</span>
+                    </div>
+                    <div class="lace-spec-row">
+                        <span class="lace-spec-key">Citations</span>
+                        <span class="lace-spec-val">Every answer links back to source PDF pages</span>
+                    </div>
+                </div>
             </div>
             """, unsafe_allow_html=True)
+
+            with st.expander("Technical Diagnostics", expanded=False):
+                st.caption(f"Search Mode: {vector_search_mode} · Index Ready: {atlas_ready}")
+                st.caption(f"Collections: `{docs_collection_name}` / `{collection_name}` · Index: `{vector_index_name}`")
     else:
-        # Customer & Textile Specialist View: Product & Engineering Catalog
+        # Customer & Textile Specialist View: Text-Focused Lace Reference & AI Launchpad
         st.markdown("""
         <div class="hero-box">
             <div class="hero-content">
-                <span class="hero-eyebrow">LABHTEX INDUSTRIAL TEXTILES & FABRICS</span>
-                <h1>Industrial Lace Catalog & Technical Specifications</h1>
+                <div style="margin-bottom: 0.7rem;">
+                    <span class="atelier-badge-gold">LABHTEX TEXTILE ATELIER</span>
+                    <span class="atelier-badge-glass">LACE &amp; FABRIC REFERENCE</span>
+                </div>
+                <h1>Industrial <span class="hero-silk-italic">Lace</span> Intelligence<span class="hero-accent-dot">.</span></h1>
                 <p class="hero-p">
-                    Authoritative technical reference guide for fashion designers, garment manufacturers, and textile engineers.
-                    Explore classified lace constructions, fiber properties, and recommended garment placement standards.
+                    Your working reference for lace constructions, yarn &amp; fiber compositions,
+                    quality test methods, and garment placement rules—directly backed by LabhTex technical manuals.
                 </p>
             </div>
         </div>
         """, unsafe_allow_html=True)
 
-        c1, c2, c3, c4 = st.columns(4)
-        with c1:
-            st.metric("Catalog Coverage", "10+ Lace Types", "Warp-Knit & Schiffli")
-        with c2:
-            st.metric("Testing Standards", "ISO & ASTM", "Burst, Seam, Shrinkage")
-        with c3:
-            st.metric("Garment Sectors", "Bridal & RTW", "Intimates & Couture")
-        with c4:
-            st.metric("AI Consultant", "Online", "Verified Citations")
+        with st.container(key="overview_hero_cta"):
+            cta_left, cta_right = st.columns([1.75, 1], gap="large", vertical_alignment="center")
+            with cta_left:
+                st.markdown("""
+                <div class="overview-cta-eyebrow">INSTANT SPECIALIST SUPPORT</div>
+                <div class="overview-cta-title">Ask the LabhTex AI Lace Assistant</div>
+                <p class="overview-cta-sub">
+                    Look up yarn counts, GSM ranges, stretch recovery, burst strength criteria, or recommended trims with source page citations.
+                </p>
+                """, unsafe_allow_html=True)
+            with cta_right:
+                if st.button("✦  Open AI Lace Assistant  →", key="btn_user_hero_ai", type="primary", use_container_width=True):
+                    launch_ai_inquiry()
+
+        kpi_items = [
+            ("LACE FAMILIES", "Raschel, Leavers & Guipure", "Warp-Knit, Loom & Schiffli"),
+            ("QUALITY TESTING", "ISO & ASTM Methods", "Burst, Seam & Shrinkage"),
+            ("FIBER COMPOSITIONS", "Polyamide, Cotton & Elastane", "Stretch & Care Guidance"),
+            ("GARMENT PLACEMENT", "Bridal, Ethnic & RTW", "Trim & Overlay Rules"),
+        ]
+        kpi_cards_html = "".join(
+            f'<div class="kpi-card"><div class="kpi-label">{k_lbl}</div><div class="kpi-value">{k_val}</div><div class="kpi-sub">{k_sub}</div></div>'
+            for k_lbl, k_val, k_sub in kpi_items
+        )
+        st.markdown(f'<div class="kpi-grid">{kpi_cards_html}</div>', unsafe_allow_html=True)
 
         st.divider()
 
         st.markdown("""
-        <div style="margin: 0.5rem 0 1.2rem;">
-            <span class="hero-eyebrow">PRIMARY INDUSTRIAL CONSTRUCTIONS</span>
-            <h2 style="font-size: 1.5rem; margin-top: 0.2rem; color: #1b3527;">Core Lace Families & Production Profiles</h2>
-        </div>
-        """, unsafe_allow_html=True)
-
-        col_a, col_b = st.columns(2, gap="large")
-
-        with col_a:
-            st.markdown("""
-            <div class="arch-card" style="margin-bottom: 1.5rem;">
-                <div class="arch-label">WARP-KNIT / HIGH-EFFICIENCY</div>
-                <h3 style="color: #1b3527; font-size: 1.3rem; margin: 0.4rem 0 0.6rem;">Raschel & Jacquardtronic Laces</h3>
-                <p style="color: #4b544d; line-height: 1.6; font-size: 0.94rem;">
-                    Multi-bar warp-knitted textiles manufactured with high-speed pattern guide bars. Combines openwork mesh grounds with complex laid-in pattern yarns for superior dimensional stability and edge-fray resistance.
-                </p>
-                <div style="border-top: 1px solid #e2ddd0; margin-top: 12px; padding-top: 10px; font-size: 0.85rem; color: #354238;">
-                    <strong>Common Fibers:</strong> Polyamide 6.6, Textured Polyester<br>
-                    <strong>Best For:</strong> High-volume lingerie, camisoles, daywear trimming, athletic inserts
-                </div>
-            </div>
-            """, unsafe_allow_html=True)
-
-            st.markdown("""
-            <div class="arch-card">
-                <div class="arch-label">SCHIFFLI EMBROIDERED / HIGH RELIEF</div>
-                <h3 style="color: #1b3527; font-size: 1.3rem; margin: 0.4rem 0 0.6rem;">Chemical / Guipure Lace</h3>
-                <p style="color: #4b544d; line-height: 1.6; font-size: 0.94rem;">
-                    Intricate continuous embroidery stitched onto a sacrificial water-soluble or heat-dissolvable nonwoven substrate. Once the base is washed away, dense freestanding motifs remain without any background net.
-                </p>
-                <div style="border-top: 1px solid #e2ddd0; margin-top: 12px; padding-top: 10px; font-size: 0.85rem; color: #354238;">
-                    <strong>Common Fibers:</strong> 100% Cotton, Rayon Viscose, Spun Poly<br>
-                    <strong>Best For:</strong> Statement collar pieces, structured eveningwear bodices, luxury overlays
-                </div>
-            </div>
-            """, unsafe_allow_html=True)
-
-        with col_b:
-            st.markdown("""
-            <div class="arch-card" style="margin-bottom: 1.5rem;">
-                <div class="arch-label">TRADITIONAL TWIST-LOOM / COUTURE</div>
-                <h3 style="color: #1b3527; font-size: 1.3rem; margin: 0.4rem 0 0.6rem;">Leavers & Chantilly Laces</h3>
-                <p style="color: #4b544d; line-height: 1.6; font-size: 0.94rem;">
-                    Manufactured on historic Leavers twist looms using thousands of independent brass bobbins. Renowned for fluid drape, organic botanical floral motifs, and delicate signature eyelash fringe along scalloped borders.
-                </p>
-                <div style="border-top: 1px solid #e2ddd0; margin-top: 12px; padding-top: 10px; font-size: 0.85rem; color: #354238;">
-                    <strong>Common Fibers:</strong> Fine Combed Cotton, Pure Silk, Micro-Polyamide<br>
-                    <strong>Best For:</strong> Luxury bridal gowns, couture eveningwear, heirloom bridal veils
-                </div>
-            </div>
-            """, unsafe_allow_html=True)
-
-            st.markdown("""
-            <div class="arch-card">
-                <div class="arch-label">ELASTOMERIC COMPOSITE / TECHNICAL</div>
-                <h3 style="color: #1b3527; font-size: 1.3rem; margin: 0.4rem 0 0.6rem;">High-Performance Stretch Laces</h3>
-                <p style="color: #4b544d; line-height: 1.6; font-size: 0.94rem;">
-                    Engineered composite laces incorporating bare or air-entangled elastane (Spandex/Lycra) inlaid into the ground. Provides 40%+ bidirectional elongation with full elastic recovery under laundering cycles.
-                </p>
-                <div style="border-top: 1px solid #e2ddd0; margin-top: 12px; padding-top: 10px; font-size: 0.85rem; color: #354238;">
-                    <strong>Common Fibers:</strong> 85-90% Polyamide + 10-15% Spandex/Elastane<br>
-                    <strong>Best For:</strong> Contour bras, seamless shapewear, athleisure waistbands, bodycon eveningwear
-                </div>
-            </div>
-            """, unsafe_allow_html=True)
-
-        st.markdown("<div style='height: 1.5rem;'></div>", unsafe_allow_html=True)
-
-        # Bottom Interactive Callout
-        st.markdown("""
-        <div class="callout-banner">
-            <div class="banner-eyebrow">INTERACTIVE TECHNICAL ASSISTANCE</div>
-            <div class="callout-heading">Need specific yarn counts, burst strength metrics, or garment placement rules?</div>
-            <p class="banner-sub">
-                Our AI Specialist is trained on comprehensive LabhTex technical manuals, ASTM/ISO testing protocols, and garment engineering guides.
+        <div style="margin: 0.35rem 0 1.15rem;">
+            <span class="atelier-badge-dark" style="margin-bottom: 0.45rem;">CORE LACE FAMILIES</span>
+            <h2 style="font-size: 2rem; margin-top: 0.4rem; margin-bottom: 0.25rem;">Lace Constructions &amp; Production Profiles</h2>
+            <p style="color: var(--ink-body); font-size: 0.95rem; margin: 0;">
+                Review key textile characteristics below, or click any card button to ask the AI Assistant directly about that lace family.
             </p>
         </div>
         """, unsafe_allow_html=True)
 
+        row1_a, row1_b = st.columns(2, gap="large")
+
+        with row1_a:
+            render_lace_profile_card(
+                key_suffix="raschel",
+                card_class="card-slate",
+                eyebrow="01 / WARP-KNIT · LACE",
+                title="Raschel &amp; Jacquardtronic Laces",
+                summary="High-speed warp-knitted laces pairing breathable openwork mesh grounds with laid-in floral or geometric motifs for clean edge stability.",
+                construction="Multi-bar warp knit with fray-resistant scalloped borders",
+                fibers="Polyamide 6.6, Textured Polyester",
+                best_for="Ready-to-wear garment trims, daywear overlays, ethnic borders, sleeve panels",
+                button_label="Ask AI: Raschel & Jacquardtronic  →",
+                starter_prompt="Explain the key technical properties, yarn specs, and garment applications of Raschel and Jacquardtronic laces.",
+            )
+
+        with row1_b:
+            render_lace_profile_card(
+                key_suffix="leavers",
+                card_class="",
+                eyebrow="02 / TWIST-LOOM · COUTURE",
+                title="Leavers &amp; Chantilly Laces",
+                summary="Fine bobbin-twisted heirloom laces prized for weightless drape, crisp shadow shading inside botanical motifs, and delicate eyelash edges.",
+                construction="Independent brass bobbin twist-loom with eyelash picot",
+                fibers="Fine Combed Cotton, Pure Silk, Micro-Polyamide",
+                best_for="Bridal gowns, couture eveningwear, delicate bridal veils",
+                button_label="Ask AI: Leavers & Chantilly Lace  →",
+                starter_prompt="Compare Leavers and Chantilly laces in terms of drape, motif structure, fiber blends, and bridal garment usage.",
+            )
+
+        row2_a, row2_b = st.columns(2, gap="large")
+
+        with row2_a:
+            render_lace_profile_card(
+                key_suffix="guipure",
+                card_class="card-sand",
+                eyebrow="03 / SCHIFFLI · HIGH RELIEF",
+                title="Chemical / Guipure Lace",
+                summary="Heavy textured embroidery stitched onto a sacrificial base that dissolves away, leaving bold freestanding corded motifs with zero mesh net.",
+                construction="Dense Schiffli embroidery with dissolved backing",
+                fibers="100% Cotton, Rayon Viscose, Spun Polyester",
+                best_for="Structured bodices, statement collars, cuffs, luxury overlays",
+                button_label="Ask AI: Chemical / Guipure Lace  →",
+                starter_prompt="What are the construction rules, care considerations, and best garment placements for Chemical / Guipure lace?",
+            )
+
+        with row2_b:
+            render_lace_profile_card(
+                key_suffix="stretch",
+                card_class="card-mist",
+                eyebrow="04 / ELASTOMERIC · TECHNICAL",
+                title="High-Performance Stretch Laces",
+                summary="Engineered elastomeric laces with inlaid Spandex/Lycra delivering smooth four-way recovery, comfort tension, and shape retention after washing.",
+                construction="Stretch warp-knit ground with inlaid elastane yarns",
+                fibers="85–90% Polyamide + 10–15% Spandex / Elastane",
+                best_for="Fitted eveningwear, performance activewear panels, contoured waistbands, stretch overlays",
+                button_label="Ask AI: Stretch Lace & Testing  →",
+                starter_prompt="What are the key stretch recovery, shrinkage, and burst strength testing requirements for high-performance stretch laces?",
+            )
+
+        with st.container(key="overview_bottom_cta"):
+            b_left, b_right = st.columns([1.55, 1], gap="large", vertical_alignment="center")
+            with b_left:
+                st.markdown("""
+                <div class="banner-eyebrow">INTERACTIVE TECHNICAL CONSULTATION</div>
+                <div class="callout-heading">Need yarn counts, burst strength limits, or trim recommendations?</div>
+                <p class="banner-sub">
+                    Ask a specific question to search across indexed LabhTex manuals, ASTM/ISO test guidelines, and garment construction standards.
+                </p>
+                """, unsafe_allow_html=True)
+            with b_right:
+                if st.button("Ask Custom Question  →", key="btn_user_bottom_ai", type="primary", use_container_width=True):
+                    launch_ai_inquiry()
+
 elif page == "Knowledge Base":
-    st.markdown("<div class='hero-eyebrow'>ADMINISTRATIVE KNOWLEDGE BASE MANAGEMENT</div>", unsafe_allow_html=True)
-    st.title("Document Library & Vector Management")
-    st.caption("Upload reference technical PDFs, inspect indexed documents, view chunk status, and safely delete individual documents from MongoDB Atlas.")
+    st.markdown("""
+    <div style="margin-bottom: 0.4rem;">
+        <span class="atelier-badge-dark">KNOWLEDGE BASE MANAGEMENT</span>
+    </div>
+    """, unsafe_allow_html=True)
+    st.title("Document Library & Reference Manuals")
+    st.caption("Upload technical textile PDFs, inspect indexed documents, and manage shared company reference manuals.")
 
     ok_docs, docs_list = api_client.admin_list_documents()
     if not ok_docs:
@@ -1645,18 +806,23 @@ elif page == "Knowledge Base":
                         st.rerun()
 
 elif page == "AI Assistant":
-    st.markdown("<div class='hero-eyebrow'>AI LACE & TEXTILE ASSISTANT</div>", unsafe_allow_html=True)
+    st.markdown("<div class='hero-eyebrow'>LABHTEX TEXTILE ADVISOR</div>", unsafe_allow_html=True)
     header_col, action_col = st.columns([4, 1])
     with header_col:
         st.title("Ask your query about laces.")
         if st.session_state.is_admin:
-            st.caption("Administrator Mode · Search textile specifications, lace constructions, and verified source citations.")
+            st.caption("Administrator Mode · Search textile specifications, lace constructions, and reference citations.")
         else:
-            st.caption("Customer Portal · Ask questions about lace types, garment placements, fabric blends, and manufacturing standards.")
+            st.caption("Ask questions about lace types, garment placements, fabric blends, and testing standards.")
     with action_col:
         if st.session_state.messages:
-            if st.button("Clear Chat", use_container_width=True):
+            st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
+            if st.button("Clear Chat", key="btn_clear_active_chat", use_container_width=True):
+                curr_id = st.session_state.get("current_conv_id")
+                if curr_id:
+                    api_client.delete_conversation(curr_id)
                 st.session_state.messages = []
+                st.session_state.current_conv_id = None
                 st.rerun()
 
     if "kb_chunks_count" not in st.session_state:
@@ -1672,20 +838,19 @@ elif page == "AI Assistant":
             st.warning("Knowledge base is currently updating. Please check back shortly.")
 
     if not st.session_state.messages and (kb_chunks_count is None or kb_chunks_count > 0):
-        st.markdown("<div style='font-family:DM Mono,monospace;font-size:0.72rem;letter-spacing:0.12em;color:var(--rust);margin:1.5rem 0 0.6rem;text-transform:uppercase;'>COMMONLY ASKED QUESTIONS ABOUT LACES</div>", unsafe_allow_html=True)
-        q_cols = st.columns(3)
-        sample_prompts = [
-            "What are the different types of laces and their applications in garments?",
-            "What is the difference between Raschel lace and Leavers lace?",
-            "What are the key technical standards and testing requirements for stretch laces?"
-        ]
-        for idx, col in enumerate(q_cols):
-            with col:
-                st.markdown('<div class="prompt-pill-btn">', unsafe_allow_html=True)
-                if st.button(sample_prompts[idx], key=f"quick_prompt_{idx}"):
-                    st.session_state["submitted_prompt"] = sample_prompts[idx]
-                    st.rerun()
-                st.markdown('</div>', unsafe_allow_html=True)
+        st.markdown("<div style='font-family:IBM Plex Mono,monospace;font-size:0.72rem;font-weight:600;letter-spacing:0.14em;color:var(--terracotta);margin:1.5rem 0 0.65rem;text-transform:uppercase;'>COMMONLY ASKED QUESTIONS ABOUT LACES</div>", unsafe_allow_html=True)
+        with st.container(key="quick_prompts_row"):
+            q_cols = st.columns(3)
+            sample_prompts = [
+                "What are the different types of laces and their applications in garments?",
+                "What is the difference between Raschel lace and Leavers lace?",
+                "What are the key technical standards and testing requirements for stretch laces?"
+            ]
+            for idx, col in enumerate(q_cols):
+                with col:
+                    if st.button(sample_prompts[idx], key=f"quick_prompt_{idx}", use_container_width=True):
+                        st.session_state["submitted_prompt"] = sample_prompts[idx]
+                        st.rerun()
 
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
