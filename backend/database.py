@@ -1,7 +1,12 @@
 from typing import Optional
 import pymongo
 from pymongo.database import Database
-from backend.config import get_mongodb_uri, get_mongodb_db_name
+from backend.config import (
+    get_mongodb_chunks_collection_name,
+    get_mongodb_db_name,
+    get_mongodb_docs_collection_name,
+    get_mongodb_uri,
+)
 
 class DatabaseUnavailableError(Exception):
     """Raised when MongoDB connection is missing or cannot be reached."""
@@ -123,5 +128,16 @@ def init_indexes(db: Database) -> None:
 
         # Messages collection
         db.messages.create_index([("conversation_id", pymongo.ASCENDING), ("created_at", pymongo.ASCENDING)])
+
+        # Knowledge base documents registry collection
+        docs_coll = db[get_mongodb_docs_collection_name()]
+        docs_coll.create_index([("document_id", pymongo.ASCENDING)], unique=True)
+        docs_coll.create_index([("filename", pymongo.ASCENDING)])
+
+        # Knowledge base vector chunks collection
+        chunks_coll = db[get_mongodb_chunks_collection_name()]
+        chunks_coll.create_index([("chunk_id", pymongo.ASCENDING)], unique=True)
+        chunks_coll.create_index([("document_id", pymongo.ASCENDING)])
+        chunks_coll.create_index([("source", pymongo.ASCENDING)])
     except Exception as e:
         print(f"Warning during index initialization: {e}")

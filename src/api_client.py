@@ -229,6 +229,16 @@ class APIClient:
         except Exception:
             return False, []
 
+    def admin_get_stats(self) -> Tuple[bool, Dict[str, Any]]:
+        url = f"{self.base_url}/api/admin/stats"
+        try:
+            resp = self.session.get(url, headers=self._get_headers(), cookies=self._get_cookies(), timeout=30)
+            if resp.status_code == 200:
+                return True, resp.json()
+            return False, {}
+        except Exception:
+            return False, {}
+
     def admin_upload_document(self, filename: str, file_bytes: bytes) -> Tuple[bool, Any]:
         url = f"{self.base_url}/api/admin/documents/upload"
         files = {"file": (filename, file_bytes, "application/pdf")}

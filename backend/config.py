@@ -17,6 +17,18 @@ def get_mongodb_db_name() -> str:
     return os.getenv("MONGODB_DB_NAME", "labhtex_textile_rag").strip()
 
 
+def get_mongodb_docs_collection_name() -> str:
+    return os.getenv("MONGODB_DOCS_COLLECTION", "documents").strip() or "documents"
+
+
+def get_mongodb_chunks_collection_name() -> str:
+    return os.getenv("MONGODB_CHUNKS_COLLECTION", "document_chunks").strip() or "document_chunks"
+
+
+def get_mongodb_vector_index_name() -> str:
+    return os.getenv("MONGODB_VECTOR_INDEX_NAME", "vector_index").strip() or "vector_index"
+
+
 def get_admin_registration_key() -> str:
     """Read the admin registration key from the environment.
     

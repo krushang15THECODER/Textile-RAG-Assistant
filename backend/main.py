@@ -28,6 +28,12 @@ async def lifespan(app: FastAPI):
         db = get_db()
         init_indexes(db)
         print("MongoDB indexes successfully initialized.")
+        try:
+            from src.vector_store import get_vector_store
+            ok_idx, idx_msg = get_vector_store().ensure_vector_search_index()
+            print(f"Vector index check: {idx_msg}")
+        except Exception as vs_exc:
+            print(f"Note: Atlas vector index check skipped: {vs_exc}")
     except DatabaseUnavailableError as db_err:
         print(f"Warning: Database unavailable during startup: {db_err}")
     except Exception as exc:
@@ -110,6 +116,17 @@ async def health_check():
     onnx_present = (Path("models") / "all-MiniLM-L6-v2" / "model.onnx").exists()
     is_ready = db_connected and onnx_present
 
+    chunks_count = None
+    vector_index_ready = None
+    if db_connected:
+        try:
+            from src.vector_store import get_vector_store
+            vs = get_vector_store()
+            chunks_count = vs.count()
+            vector_index_ready = vs.is_atlas_vector_index_ready()
+        except Exception:
+            pass
+
     return {
         "status": "online" if is_ready else "degraded",
         "service": "LabhTex Textile Intelligence Backend",
@@ -118,7 +135,9 @@ async def health_check():
         "onnx_ready": onnx_present,
         "python": sys.version.split()[0],
         "openssl": ssl.OPENSSL_VERSION,
-        "database": db_status
+        "database": db_status,
+        "chunks_count": chunks_count,
+        "vector_index_ready": vector_index_ready,
     }
 
 

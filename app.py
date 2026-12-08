@@ -1,33 +1,12 @@
 import os
-import json
-import uuid
-import hashlib
-from datetime import datetime
-from pathlib import Path
 from typing import Any, Dict, List, Optional
 from dotenv import load_dotenv
 import streamlit as st
 
 from backend.config import BACKEND_URL
 from src.api_client import APIClient
-from src.chunking import chunk_pages
-try:
-    from src.citations import format_citations_html, format_citations_markdown
-except ImportError:
-    import importlib
-    import src.citations
-    importlib.reload(src.citations)
-    from src.citations import format_citations_html, format_citations_markdown
-from src.generation import generate_answer
-from src.ingestion import extract_text_from_bytes
-from src.retrieval import retrieve_context
-from src.vector_store import get_vector_store
 
 load_dotenv(override=True)
-
-DOCUMENTS_DIR = Path("data") / "documents"
-DOCUMENTS_DIR.mkdir(parents=True, exist_ok=True)
-REGISTRY_PATH = Path("data") / "documents_registry.json"
 
 st.set_page_config(
     page_title="Textile Intelligence — Grounded RAG Platform",
@@ -993,138 +972,6 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"], .main, s
 </style>
 """, unsafe_allow_html=True)
 
-vector_store = get_vector_store()
-
-
-def get_chunks_count_safe(vs, source: Optional[str] = None, document_id: Optional[str] = None) -> int:
-    """Safe chunk counting with fallback to collection.get."""
-    if hasattr(vs, "get_document_chunks_count"):
-        try:
-            return vs.get_document_chunks_count(document_id=document_id, source=source)
-        except Exception:
-            pass
-    try:
-        where_clause = {"document_id": document_id} if document_id else ({"source": source} if source else None)
-        if where_clause:
-            res = vs.collection.get(where=where_clause, include=[])
-            return len(res.get("ids", []))
-    except Exception:
-        pass
-    return 0
-
-
-def delete_document_safe(vs, document_id: Optional[str] = None, source: Optional[str] = None) -> int:
-    """Safe deletion using metadata filter with fallback to collection.delete."""
-    if document_id and hasattr(vs, "delete_by_document_id"):
-        try:
-            vs.delete_by_document_id(document_id)
-        except Exception:
-            pass
-    elif document_id:
-        try:
-            vs.collection.delete(where={"document_id": document_id})
-        except Exception:
-            pass
-    if source:
-        try:
-            vs.delete_document(source)
-        except Exception:
-            pass
-    return vs.count()
-
-
-def load_documents_registry() -> Dict[str, Dict[str, Any]]:
-    if REGISTRY_PATH.exists():
-        try:
-            with open(REGISTRY_PATH, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            return {}
-    return {}
-
-
-def save_documents_registry(registry: Dict[str, Dict[str, Any]]) -> None:
-    try:
-        with open(REGISTRY_PATH, "w", encoding="utf-8") as f:
-            json.dump(registry, f, indent=2)
-    except Exception as e:
-        print(f"Error saving registry: {e}")
-
-
-def sync_registry_with_vector_store() -> Dict[str, Dict[str, Any]]:
-    registry = load_documents_registry()
-    try:
-        indexed_sources = vector_store.get_indexed_sources()
-    except Exception:
-        indexed_sources = []
-
-    registered_filenames = {item["filename"]: doc_id for doc_id, item in registry.items()}
-    modified = False
-
-    for source in indexed_sources:
-        if source not in registered_filenames:
-            doc_id = f"doc_{hashlib.md5(source.encode()).hexdigest()[:10]}"
-            chunk_cnt = get_chunks_count_safe(vector_store, source=source)
-            found_path = ""
-            for possible_path in [
-                DOCUMENTS_DIR / source,
-                Path("lace_knowledge_base_deliverables") / source,
-                Path("data") / source
-            ]:
-                if possible_path.exists():
-                    found_path = str(possible_path)
-                    break
-
-            file_sz = os.path.getsize(found_path) if found_path and os.path.exists(found_path) else 0
-
-            registry[doc_id] = {
-                "document_id": doc_id,
-                "filename": source,
-                "file_path": found_path,
-                "file_size": file_sz,
-                "upload_date": "2026-10-30",
-                "chunk_count": chunk_cnt,
-                "page_count": "Indexed",
-                "status": "Indexed"
-            }
-            modified = True
-
-    if modified:
-        save_documents_registry(registry)
-
-    return registry
-
-
-def ensure_default_documents_indexed():
-    """Auto-seed bundled technical reference PDFs if ChromaDB is empty on fresh cloud deployment."""
-    if vector_store.count() == 0:
-        deliverables_dir = Path("lace_knowledge_base_deliverables")
-        if deliverables_dir.exists():
-            pdfs = sorted(deliverables_dir.glob("*.pdf"))
-            for pdf_path in pdfs:
-                try:
-                    pages = extract_text_from_bytes(pdf_path.read_bytes(), pdf_path.name)
-                    if pages:
-                        doc_id = f"doc_{hashlib.md5(pdf_path.name.encode()).hexdigest()[:10]}"
-                        chunks = chunk_pages(pages, chunk_size=500, chunk_overlap=100, default_source=pdf_path.name)
-                        for c in chunks:
-                            c["metadata"]["document_id"] = doc_id
-                            c["metadata"]["source"] = pdf_path.name
-                        vector_store.add_chunks(chunks)
-                except Exception as e:
-                    print(f"Error bootstrapping {pdf_path.name}: {e}")
-
-
-# Run initial bootstrap and sync only once per session to prevent blocking reruns
-if "documents_synced" not in st.session_state:
-    try:
-        ensure_default_documents_indexed()
-        sync_registry_with_vector_store()
-        st.session_state.documents_synced = True
-    except Exception as init_err:
-        print(f"Warning during initial documents sync: {init_err}")
-        st.session_state.documents_synced = True
-
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
@@ -1433,17 +1280,23 @@ with st.sidebar:
     page = st.session_state.active_page
 
     if st.session_state.is_admin:
+        if "admin_kb_stats" not in st.session_state:
+            ok_s, s_data = api_client.admin_get_stats()
+            if ok_s and s_data:
+                st.session_state.admin_kb_stats = s_data
+        sidebar_stats = st.session_state.get("admin_kb_stats", {})
+        sidebar_chunks = sidebar_stats.get("total_chunks", "—")
         st.markdown(f"""
         <div class="status-badge-container">
             <div class="status-pill"><span class="pulse-dot"></span> Pipeline Active</div>
             <div style="font-size:0.75rem; color:#d8eedf; line-height:1.7;">
                 • PyMuPDF Extraction<br>
                 • all-MiniLM-L6-v2 (384d)<br>
-                • ChromaDB Persistent<br>
+                • MongoDB Atlas Vector<br>
                 • {active_llm_name}
             </div>
             <div style="border-top: 1px solid rgba(255,255,255,0.15); margin-top: 8px; padding-top: 8px; font-family:'DM Mono',monospace; font-size:0.73rem; line-height: 1.6;">
-                <div style="color: #bde4c8;">Vector Database: <strong style="color: #ffffff;">{vector_store.count()} chunks</strong></div>
+                <div style="color: #bde4c8;">Vector Database: <strong style="color: #ffffff;">{sidebar_chunks} chunks</strong></div>
                 <div style="color: #bde4c8;">LLM API: <strong style="color: {'#5ee08b' if api_key_set else '#f3a988'};">{'Connected' if api_key_set else 'Key Missing'}</strong></div>
             </div>
         </div>
@@ -1474,19 +1327,29 @@ if page == "Overview":
                 <span class="hero-eyebrow">ADMINISTRATIVE TELEMETRY & SYSTEM HEALTH</span>
                 <h1>Real Database Statistics</h1>
                 <p class="hero-p">
-                    Real-time operational metrics across persistent ChromaDB collections, vector embeddings,
+                    Real-time operational metrics across MongoDB Atlas collections, vector embeddings,
                     and indexed technical textile literature.
                 </p>
             </div>
         </div>
         """, unsafe_allow_html=True)
 
-        registry = sync_registry_with_vector_store()
-        total_indexed_sources = len(vector_store.get_indexed_sources())
-        total_chunks = vector_store.count()
-        collection_name = vector_store.collection_name
+        ok_stats, kb_stats = api_client.admin_get_stats()
+        if ok_stats and kb_stats:
+            st.session_state.admin_kb_stats = kb_stats
+        ok_docs, docs_list = api_client.admin_list_documents()
+        if not ok_docs:
+            docs_list = []
+
+        total_indexed_sources = kb_stats.get("total_indexed_sources", len(docs_list)) if ok_stats else len(docs_list)
+        total_chunks = kb_stats.get("total_chunks", 0) if ok_stats else 0
+        collection_name = kb_stats.get("collection_name", "document_chunks") if ok_stats else "document_chunks"
+        docs_collection_name = kb_stats.get("docs_collection_name", "documents") if ok_stats else "documents"
+        vector_index_name = kb_stats.get("vector_index_name", "vector_index") if ok_stats else "vector_index"
+        vector_search_mode = kb_stats.get("vector_search_mode", "MongoDB Atlas Vector Search") if ok_stats else "Unavailable"
+        atlas_ready = kb_stats.get("atlas_vector_index_ready", False) if ok_stats else False
         embedding_model = "all-MiniLM-L6-v2 (384-dimensional dense vectors)"
-        db_connected = True
+        db_connected = bool(ok_stats and kb_stats.get("database_connected", False))
 
         m1, m2, m3, m4 = st.columns(4)
         with m1:
@@ -1498,21 +1361,27 @@ if page == "Overview":
         with m4:
             st.metric("Database Status", "Connected" if db_connected else "Offline")
 
+        if db_connected and not atlas_ready:
+            st.info(
+                f"Atlas Vector Search index `{vector_index_name}` on `{collection_name}` is not active yet. "
+                "Semantic retrieval is currently running via the MongoDB NumPy fallback."
+            )
+
         st.divider()
 
         col_left, col_right = st.columns([1.5, 1], gap="large")
 
         with col_left:
             st.subheader("Persistent Vector Collection Inventory")
-            if not registry:
-                st.info("No documents are currently indexed in ChromaDB.")
+            if not docs_list:
+                st.info("No documents are currently indexed in MongoDB.")
             else:
                 table_rows = []
-                for doc_id, doc in registry.items():
+                for doc in docs_list:
                     chunk_cnt = doc.get("chunk_count", 0)
                     share = (chunk_cnt / total_chunks * 100) if total_chunks > 0 else 0
                     table_rows.append({
-                        "Document ID": doc_id,
+                        "Document ID": doc.get("document_id", ""),
                         "Filename": doc.get("filename", "Unknown"),
                         "Chunks": chunk_cnt,
                         "Collection Share": f"{share:.1f}%",
@@ -1526,10 +1395,11 @@ if page == "Overview":
             <div class="arch-card">
                 <div class="arch-label">RUNTIME SPECIFICATIONS</div>
                 <p style="margin-top: 0.8rem; line-height: 1.8;">
-                    <strong>Vector DB:</strong> ChromaDB Persistent<br>
-                    <strong>Storage Path:</strong> <code>data/chroma_db</code><br>
-                    <strong>Documents Path:</strong> <code>data/documents</code><br>
-                    <strong>Distance Metric:</strong> Cosine Similarity (1 - distance)<br>
+                    <strong>Vector DB:</strong> {vector_search_mode}<br>
+                    <strong>Chunks Collection:</strong> <code>{collection_name}</code><br>
+                    <strong>Registry Collection:</strong> <code>{docs_collection_name}</code><br>
+                    <strong>Atlas Vector Index:</strong> <code>{vector_index_name}</code><br>
+                    <strong>Distance Metric:</strong> Cosine Similarity (384d)<br>
                     <strong>Embedding Model:</strong> <code>{embedding_model}</code><br>
                     <strong>Synthesis Model:</strong> <code>{active_llm_name}</code><br>
                     <strong>Chunk Geometry:</strong> 500 chars (100 char overlap)
@@ -1646,7 +1516,12 @@ if page == "Overview":
 elif page == "Knowledge Base":
     st.markdown("<div class='hero-eyebrow'>ADMINISTRATIVE KNOWLEDGE BASE MANAGEMENT</div>", unsafe_allow_html=True)
     st.title("Document Library & Vector Management")
-    st.caption("Upload reference technical PDFs, inspect indexed documents, view chunk status, and safely delete individual documents.")
+    st.caption("Upload reference technical PDFs, inspect indexed documents, view chunk status, and safely delete individual documents from MongoDB Atlas.")
+
+    ok_docs, docs_list = api_client.admin_list_documents()
+    if not ok_docs:
+        docs_list = []
+    registry = {doc["document_id"]: doc for doc in docs_list if doc.get("document_id")}
 
     with st.expander("Upload & Index Technical PDF Documents", expanded=True):
         uploaded_files = st.file_uploader(
@@ -1660,17 +1535,16 @@ elif page == "Knowledge Base":
         if uploaded_files:
             st.caption(f"**{len(uploaded_files)} PDF file(s)** staged for processing.")
 
-            if st.button("Process & Index Selected PDFs into ChromaDB", type="primary"):
+            if st.button("Process & Index Selected PDFs into MongoDB", type="primary"):
                 if not st.session_state.get("is_admin", False):
                     st.error("Unauthorized action: Administrative privileges required.")
                     st.stop()
 
-                registry = sync_registry_with_vector_store()
                 registered_filenames = {item["filename"]: doc_id for doc_id, item in registry.items()}
 
                 processed_count = 0
                 skipped_count = 0
-                progress_bar = st.progress(0, text="Extracting and indexing text...")
+                progress_bar = st.progress(0, text="Uploading and indexing into MongoDB...")
 
                 for idx, file in enumerate(uploaded_files):
                     if file.name in registered_filenames:
@@ -1678,57 +1552,26 @@ elif page == "Knowledge Base":
                         progress_bar.progress((idx + 1) / len(uploaded_files), text=f"Already registered: {file.name}")
                         continue
 
-                    try:
-                        document_id = f"doc_{uuid.uuid4().hex[:10]}"
-                        saved_file_path = DOCUMENTS_DIR / f"{document_id}_{file.name}"
-                        saved_file_path.write_bytes(file.getvalue())
-
-                        page_items = extract_text_from_bytes(file.getvalue(), file.name)
-                        for item in page_items:
-                            item["source"] = file.name
-
-                        if not page_items:
-                            st.warning(f"No selectable text found in {file.name} (scanned/bitmap PDF).")
-                            status = "No selectable text"
-                            chunks = []
-                        else:
-                            chunks = chunk_pages(page_items, chunk_size=500, chunk_overlap=100, default_source=file.name)
-                            for c in chunks:
-                                c["metadata"]["document_id"] = document_id
-                                c["metadata"]["source"] = file.name
-
-                            vector_store.add_chunks(chunks)
-                            status = f"Indexed ({len(chunks)} chunks)"
-
-                        registry[document_id] = {
-                            "document_id": document_id,
-                            "filename": file.name,
-                            "file_path": str(saved_file_path),
-                            "file_size": file.size,
-                            "upload_date": datetime.now().strftime("%Y-%m-%d %H:%M"),
-                            "chunk_count": len(chunks),
-                            "page_count": len(page_items),
-                            "status": status
-                        }
-                        save_documents_registry(registry)
+                    ok_up, up_res = api_client.admin_upload_document(file.name, file.getvalue())
+                    if ok_up:
                         processed_count += 1
-
-                    except Exception as err:
-                        st.error(f"Error processing {file.name}: {err}")
+                    else:
+                        st.error(f"Error processing {file.name}: {up_res}")
 
                     progress_bar.progress((idx + 1) / len(uploaded_files), text=f"Processed {idx + 1} of {len(uploaded_files)} PDF(s)")
 
                 progress_bar.empty()
 
                 if processed_count:
-                    st.success(f"Successfully processed and indexed {processed_count} PDF(s) into ChromaDB.")
+                    st.session_state.pop("admin_kb_stats", None)
+                    st.session_state.pop("kb_chunks_count", None)
+                    st.success(f"Successfully processed and indexed {processed_count} PDF(s) into MongoDB.")
                     st.rerun()
                 if skipped_count:
                     st.info(f"Skipped {skipped_count} PDF(s) already in the database.")
 
     st.divider()
     st.subheader("Indexed Documents Management")
-    registry = sync_registry_with_vector_store()
 
     if not registry:
         st.info("No documents are currently registered. Upload reference PDFs above to populate your knowledge base.")
@@ -1745,8 +1588,8 @@ elif page == "Knowledge Base":
                     </div>
                     <p style="margin-bottom: 12px; color: #333;">
                         Are you sure you want to permanently delete <strong>{target_doc.get('filename')}</strong> (ID: <code>{del_id}</code>)?<br>
-                        This will delete <strong>all {target_doc.get('chunk_count', 0)} associated chunks and embeddings</strong> from ChromaDB using metadata filter <code>document_id='{del_id}'</code>, and delete the stored physical PDF from file storage.<br>
-                        <em>Note: The rest of the ChromaDB collection will remain untouched.</em>
+                        This will delete <strong>all {target_doc.get('chunk_count', 0)} associated chunks and embeddings</strong> from MongoDB using metadata filter <code>document_id='{del_id}'</code>.<br>
+                        <em>Note: The rest of the MongoDB vector collection will remain untouched.</em>
                     </p>
                     """, unsafe_allow_html=True)
 
@@ -1757,28 +1600,15 @@ elif page == "Knowledge Base":
                                 st.error("Unauthorized action: Administrative privileges required.")
                                 st.stop()
 
-                            try:
-                                filename = target_doc.get("filename", "")
-                                chunk_cnt = target_doc.get("chunk_count", 0)
-
-                                delete_document_safe(vector_store, document_id=del_id, source=filename)
-
-                                file_path = target_doc.get("file_path")
-                                if file_path and os.path.exists(file_path):
-                                    try:
-                                        os.remove(file_path)
-                                    except Exception:
-                                        pass
-
-                                registry.pop(del_id, None)
-                                save_documents_registry(registry)
-
+                            ok_del, del_msg = api_client.admin_delete_document(del_id)
+                            if ok_del:
                                 st.session_state.confirm_delete_id = None
-                                st.success(f"Successfully deleted '{filename}' and purged its {chunk_cnt} chunks from ChromaDB.")
+                                st.session_state.pop("admin_kb_stats", None)
+                                st.session_state.pop("kb_chunks_count", None)
+                                st.success(del_msg)
                                 st.rerun()
-
-                            except Exception as del_err:
-                                st.error(f"Error during document deletion: {del_err}")
+                            else:
+                                st.error(f"Error during document deletion: {del_msg}")
 
                     with btn_col2:
                         if st.button("Cancel", key=f"cancel_del_btn_{del_id}"):
@@ -1829,13 +1659,19 @@ elif page == "AI Assistant":
                 st.session_state.messages = []
                 st.rerun()
 
-    if vector_store.count() == 0:
+    if "kb_chunks_count" not in st.session_state:
+        ok_h, h_info = api_client.check_health(timeout=4)
+        if ok_h and isinstance(h_info, dict) and h_info.get("chunks_count") is not None:
+            st.session_state.kb_chunks_count = h_info.get("chunks_count")
+
+    kb_chunks_count = st.session_state.get("kb_chunks_count")
+    if kb_chunks_count == 0:
         if st.session_state.is_admin:
             st.warning("No documents indexed yet. Go to Knowledge Base tab to upload and index technical PDFs.")
         else:
             st.warning("Knowledge base is currently updating. Please check back shortly.")
 
-    if not st.session_state.messages and vector_store.count() > 0:
+    if not st.session_state.messages and (kb_chunks_count is None or kb_chunks_count > 0):
         st.markdown("<div style='font-family:DM Mono,monospace;font-size:0.72rem;letter-spacing:0.12em;color:var(--rust);margin:1.5rem 0 0.6rem;text-transform:uppercase;'>COMMONLY ASKED QUESTIONS ABOUT LACES</div>", unsafe_allow_html=True)
         q_cols = st.columns(3)
         sample_prompts = [
